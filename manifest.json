@@ -1,0 +1,16 @@
+{
+  "api": 2,
+  "title": "GitHub",
+  "size": "content",
+  "integrations": [
+    {
+      "integration": "github",
+      "actions": [
+        "read"
+      ],
+      "why": "Reads your GitHub profile, repositories and search counts to show your commits, pull requests and streak."
+    }
+  ],
+  "name": "i098",
+  "version": "1.0.0"
+}

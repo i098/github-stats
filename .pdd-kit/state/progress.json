@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "setup": [],
+  "plans": [],
+  "quick": {
+    "step": "quick.checking",
+    "at": "2026-12-29T23:27:16.350Z",
+    "chat": {
+      "marker": "pk9e1f4a99",
+      "at": "2026-12-29T23:27:16.350Z",
+      "sessions": []
+    }
+  },
+  "active": {
+    "kind": "quick"
+  }
+}

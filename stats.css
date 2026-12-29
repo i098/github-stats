@@ -1,0 +1,228 @@
+/*
+ * The body is the one scroller (Fit in motion.tsx). The frame's page keeps its whole height (the
+ * spacer below the cut body) so the app grows the panel back when the rail has room; the page
+ * never scrolls itself, so no second bar opens beside the body's.
+ */
+html {
+  overflow: hidden;
+}
+
+.gs { display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--text-sm); color: var(--fg-2); }
+.gs-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.gs-dim { color: var(--fg-3); }
+
+/*
+ * The control track, the same as Token spend's: the view tabs (or, opened, the ranges), a hairline,
+ * then the range button. Views and ranges light the same pill; tabs and the button share one
+ * height, weight and set of states: a soft wash on hover, the focus ring, and a small press.
+ */
+.gs-track {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 4px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-pill);
+  background: var(--bg-0);
+}
+.gs-track-main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.gs-bare.t-tabs {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+}
+.gs-bare .t-tabs-pill { top: 0; }
+.gs .t-tab,
+.gs-range-button {
+  border-color: transparent;
+  padding: 0 6px;
+  transition:
+    color var(--tabs-dur) var(--tabs-ease),
+    background-color var(--tabs-dur) var(--tabs-ease),
+    opacity var(--tabs-dur) var(--tabs-ease),
+    transform 120ms var(--tabs-ease);
+}
+.gs .t-tab:not([aria-selected="true"]):hover,
+.gs-range-button:not([aria-disabled="true"]):hover {
+  color: var(--fg-1);
+  background-color: color-mix(in oklab, var(--fg-1) 6%, transparent);
+}
+/* Opened, the button says so with its turned chevron alone, so the lit pill stays the only fill. */
+.gs-range-button[aria-expanded="true"] { color: var(--fg-1); }
+.gs .t-tab:active,
+.gs-range-button:not([aria-disabled="true"]):active { transform: scale(0.96); }
+/* On a view that shows nothing by range, the button stays in place, dimmed, and does not open. */
+.gs-range-button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+.gs-track-rule {
+  flex: none;
+  width: 1px;
+  height: 12px;
+  background: var(--line-1);
+}
+.gs-range-button {
+  appearance: none;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: 64px;
+  height: var(--space-5);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--fg-2);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  cursor: pointer;
+}
+.gs-range-button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.gs-chev {
+  flex: none;
+  color: var(--fg-3);
+  transition: transform var(--tabs-dur) var(--tabs-ease);
+}
+.gs-range-button[aria-expanded="true"] .gs-chev { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .gs .t-tab, .gs-range-button, .gs-chev { transition: none !important; }
+  .gs .t-tab:active, .gs-range-button:active { transform: none; }
+}
+
+.gs-view { display: flex; flex-direction: column; gap: var(--space-2); }
+.gs-note { font-size: var(--text-xs); color: var(--fg-3); }
+
+/* ── Pulse ── */
+/* Two columns: the number beside the bars, their feet on one line, and the bars' span below them. */
+.gs-pulse {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: end;
+  column-gap: var(--space-4);
+  row-gap: 3px;
+}
+.gs-hero { display: inline-flex; align-items: center; gap: 6px; color: var(--fg-3); }
+.gs-hero .gs-icon { width: 16px; height: 16px; }
+.gs-hero-num { font-family: var(--font-mono); font-size: var(--text-lg); line-height: 1; color: var(--fg-1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gs-pulse > .gs-axis { grid-column: 2; }
+.gs-bars { display: flex; align-items: flex-end; gap: 2px; height: 26px; }
+.gs-bars[data-dense="true"] { gap: 1px; }
+.gs-bar { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
+.gs-bar > span {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  border-radius: var(--radius-xs);
+  background: var(--fg-3);
+  opacity: 0.55;
+  transform-origin: bottom;
+  transition: height var(--resize-dur) var(--resize-ease), opacity var(--dur-med) var(--ease-out), background-color var(--dur-med) var(--ease-out);
+}
+.gs-bar[data-today="true"] > span { background: var(--accent); opacity: 1; }
+.gs-bar[data-known="false"] > span { background: var(--bg-3); opacity: 1; }
+.gs-axis { display: flex; justify-content: space-between; gap: var(--space-2); font-family: var(--font-mono); font-size: var(--text-xs); line-height: var(--leading-tight); color: var(--fg-3); white-space: nowrap; }
+/* Figures spread edge to edge, each its icon then its number: the first under the big number, the last under "Today". */
+.gs-figs { display: flex; justify-content: space-between; column-gap: var(--space-3); }
+.gs-fig { display: inline-flex; align-items: center; gap: 5px; min-width: 0; line-height: var(--leading-tight); color: var(--fg-3); }
+.gs-icon { flex: none; display: block; width: 14px; height: 14px; color: var(--fg-3); }
+.gs-fig b { display: inline-flex; align-items: baseline; font-family: var(--font-mono); font-size: var(--text-base); font-weight: var(--weight-regular); color: var(--fg-1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ── Grid ── */
+/* GitHub's own square size, so sixteen weeks leave room beside them for the two figures. */
+.gs-grid { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
+.gs-heat { flex: none; display: grid; grid-template-columns: 12px repeat(16, 9px); grid-template-rows: auto repeat(7, 9px); column-gap: 2px; row-gap: 2px; }
+/*
+ * The column beside the grid takes the rest of the width and the grid's height: the range's contributions
+ * large, level with the month names, then four smaller figures evenly spaced down to the bottom row. The
+ * big number shrinks to the column's width (--chars is its length), so a long one never runs past the edge.
+ */
+.gs-grid-figs { flex: 1 1 0; align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; min-width: 0; container-type: inline-size; }
+.gs-grid-hero .gs-hero-num { font-size: min(var(--text-lg), calc((100cqi - 22px) / (var(--chars) * 0.62))); }
+.gs-grid-figs .gs-fig b { font-size: var(--text-sm); }
+.gs-grid-figs .gs-fig .gs-icon { width: 12px; height: 12px; }
+.gs-heat-month { grid-row: 1; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-3); white-space: nowrap; overflow: visible; line-height: 1; padding-bottom: 2px; }
+.gs-heat-day { grid-column: 1; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-3); line-height: 1; align-self: center; }
+.gs-sq {
+  border-radius: var(--radius-xs);
+  background: var(--bg-3);
+  transition: background-color var(--dur-med) var(--ease-out), border-color var(--dur-med) var(--ease-out), opacity var(--dur-med) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.gs-sq[data-level="1"] { background: var(--accent-glow); }
+.gs-sq[data-level="2"] { background: var(--accent); opacity: 0.5; }
+.gs-sq[data-level="3"] { background: var(--accent); opacity: 0.75; }
+.gs-sq[data-level="4"] { background: var(--accent); }
+.gs-sq[data-level="none"] { background: transparent; border: 1px dashed var(--line-1); }
+/* The day the tooltip names takes a ring, inside the square like today's, and lets it go as the pointer leaves. */
+.gs-sq[data-aim="true"] { box-shadow: inset 0 0 0 1px var(--fg-2); }
+/* Inside the square, so a scrolling body never cuts it at the edge. */
+.gs-sq[data-today="true"] { box-shadow: inset 0 0 0 1px var(--fg-1); }
+/* Days outside the chosen range lose their color and fade back, so only the range's days are lit. */
+.gs-sq[data-out="true"] { background: var(--bg-3); border-color: transparent; opacity: 0.5; }
+
+/* ── Ledger ── */
+/* One grid for all four rows, so the names take their own width and the sparklines take the rest. */
+.gs-rows { display: flex; flex-direction: column; gap: 2px; }
+.gs-ledger {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content minmax(32px, max-content);
+  column-gap: var(--space-3);
+  row-gap: 2px;
+}
+.gs-ledger[data-deltas="false"] { grid-template-columns: max-content minmax(0, 1fr) max-content; }
+.gs-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 18px;
+}
+.gs-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gs-row-value { font-family: var(--font-mono); color: var(--fg-1); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gs-row-delta { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-3); text-align: right; white-space: nowrap; }
+.gs-spark { display: block; width: 100%; height: 16px; overflow: visible; }
+.gs-spark path { fill: none; stroke: var(--fg-3); stroke-width: 1.25; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.gs-spark[data-lit="true"] path { stroke: var(--accent); }
+.gs-stage[data-phase="in"] .gs-spark path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: gs-draw 700ms var(--stagger-ease) 160ms forwards; }
+@keyframes gs-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .gs-stage[data-phase] .gs-spark path { animation: none !important; stroke-dasharray: none; }
+}
+.gs-facts { display: flex; flex-wrap: wrap; column-gap: var(--space-3); row-gap: 2px; font-size: var(--text-xs); line-height: var(--leading-tight); color: var(--fg-3); }
+.gs-facts b { font-family: var(--font-mono); font-weight: var(--weight-regular); color: var(--fg-1); }
+
+/* ── Repos ── */
+.gs-lang { display: flex; height: 6px; gap: 2px; border-radius: var(--radius-xs); overflow: hidden; }
+.gs-lang > span { display: block; height: 100%; transform-origin: left; transition: flex-grow var(--resize-dur) var(--resize-ease); }
+.gs-key { display: flex; flex-wrap: wrap; column-gap: var(--space-3); row-gap: 2px; font-size: var(--text-xs); line-height: var(--leading-tight); }
+.gs-key-item { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.gs-key-item > i { flex: none; width: 6px; height: 6px; border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1px var(--line-2); }
+.gs-key-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); }
+.gs-key-n { font-family: var(--font-mono); color: var(--fg-3); }
+.gs-c0 { background: var(--accent); }
+.gs-c1 { background: var(--fg-2); }
+.gs-c2 { background: var(--fg-3); }
+.gs-c3 { background: var(--line-2); }
+.gs-c4 { background: var(--bg-3); box-shadow: inset 0 0 0 1px var(--line-1); }
+.gs-repo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 32px;
+  align-items: center;
+  column-gap: var(--space-2);
+  min-height: 18px;
+  line-height: var(--leading-tight);
+}
+.gs-repo-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gs-repo-lang { font-size: var(--text-xs); color: var(--fg-3); white-space: nowrap; }
+.gs-repo-age { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-3); text-align: right; }
+
+/* The day's tooltip: its date, then its contributions beside their icon. */
+.gs-tip-date { color: var(--fg-2); }
+.gs-tip-n { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--fg-1); }
+.gs-tip .gs-icon { width: 12px; height: 12px; }
